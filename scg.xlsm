@@ -1,0 +1,409 @@
+Приложение 1 (код приложения «СКГ»)
+
+Private Sub CommandButton1_Click()
+
+Dim x, y, i, i1, n, def As Integer
+Dim c As String
+
+Sheets("исходные данные").Select
+
+'удаление предыдущей строки, если она есть
+If Cells(1, 1).Value = "" Or Cells(1, 1).Value = "длина" Or Cells(1, 1).Value = "символы" Or Cells(1, 1).Value = "сбита _" Or Cells(1, 1).Value ="большой" Or Cells(1, 1).Value ="не (n,n+2)" Or Cells(1, 1).Value ="не суб" Or Cells(1, 1).Value ="пустой" Or Cells(1, 1).Value ="ориент"Then
+    Rows("1:2").Select
+    Selection.Delete Shift:=xlUp
+End If
+
+'добавление чистых служебных строк
+Rows("1:2").Select
+Selection.Insert Shift:=xlDown, CopyOrigin:=xlFormatFromLeftOrAbove
+
+def = 0
+i = 1
+For i = 1 To 1000
+    If Cells(3, i).Value = "" Then
+        Exit For
+    End If
+    'подсчёт количества строк
+    n = 0
+    For i1 = 3 To 1000
+        If Cells(i1, i).Value = "" Then
+            Exit For
+        End If
+        c = ""
+    Next i1
+    Cells(2, i) = i1 - 3
+    
+    'если символов не столько, сколько строк
+    n = i1 - 3
+    For i1 = 3 To 1000
+        If Cells(i1, i).Value = "" Or Cells(1, i) <> "" Then
+            Exit For
+        End If
+        If Len(Cells(i1, i).Value) <> n Then
+            Cells(1, i).Value = "длина"
+            def = def + 1
+            Exit For
+        End If
+    Next i1
+    
+    'если есть недопустимые символы
+    For i1 = 3 To 1000
+        If Cells(i1, i).Value = "" Or Cells(1, i) <> "" Then
+            Exit For
+        End If
+        c = Cells(i1, i).Value
+        For i2 = 1 To Len(Cells(i1, i).Value)
+            If Mid(c, i2, 1) <> "0" And Mid(c, i2, 1) <> "1" And Mid(c, i2, 1) <> "_" Then
+                def = def + 1
+                Cells(1, i).Value = "символы"
+                Exit For
+            End If
+        Next i2
+    Next i1
+    
+    'если пересечение не по диагонали
+    For i1 = 3 To 1000
+        If Cells(i1, i).Value = "" Or Cells(1, i) <> "" Then
+            Exit For
+        End If
+        c = Cells(i1, i).Value
+        If Mid(c, i1 - 2, 1) <> "_" Then
+                def = def + 1
+                Cells(1, i).Value = "сбита _"
+                Exit For
+            End If
+    Next i1
+Next i
+
+'передача счётчика в отчёт
+Label4.Caption = "из них некорректного представления данных " + Str(def)
+
+'количество вершин для фильтрации
+Label3.Caption = Str(i - 1)
+
+'сообщение о завершении проверки
+Label2.Caption = "проверено, дефектных - " + Str(def)
+
+End Sub
+
+
+Private Sub CommandButton2_Click()
+
+Dim x, y, n, i, i1, i2, i3, i4, i5, n1, r, rb, rb1 As Integer
+Dim c, c1, c2 As String
+
+Sheets("исходные данные").Select
+
+'выполнение проверки для определения заведомо дефектных
+CommandButton1_Click
+
+Label5.Caption = "0"
+Label7.Caption = "0"
+Label6.Caption = "0"
+Label9.Caption = "0"
+
+x = CInt(Label3.Caption)
+y = CInt(TextBox1.Text)
+        
+        
+        'проверка на длину
+For i = 1 To x
+    If Cells(1, i).Value = "" Then
+        If Cells(2, i).Value > y Then
+            Label5.Caption = Str(Int(Label5.Caption) + 1)
+            Cells(1, i) = "большой"
+        End If
+    End If
+Next i
+            
+        'на субкуб
+For i = 1 To x
+    If Cells(1, i).Value = "" Then
+        For i1 = 3 To Int(Cells(2, i).Value) + 2
+            n = 0
+            For i2 = 1 To Len(Cells(i1, i).Value)
+                If Mid(Cells(i1, i), i2, 1) = "1" Then
+                    n = n + 1
+                End If
+            Next i2
+            If n > 3 Then
+                Label7.Caption = Str(Int(Label7.Caption) + 1)
+                Cells(1, i) = "не суб"
+            End If
+        Next i1
+    End If
+Next i
+
+'на (n,n+2)
+For i = 1 To x
+    If Cells(1, i).Value = "" Then
+        n = 0
+        For i1 = 3 To Int(Cells(2, i).Value) + 2
+            For i2 = 1 To Len(Cells(i1, i).Value)
+                If Mid(Cells(i1, i), i2, 1) = "1" Then
+                    n = n + 1
+                End If
+            Next i2
+        Next i1
+        If n <> (i1 - 3) * 2 + 4 Then
+            Label6.Caption = Str(Int(Label6.Caption) + 1)
+            Cells(1, i) = "не (n,n+2)"
+        End If
+    End If
+Next i
+
+            'проверка на пустой
+If CheckBox1.Value = True Then
+    For i = 1 To x
+        If Cells(1, i).Value = "" Then
+            For i1 = 3 To Int(Cells(2, i).Value) + 2
+                n = 0
+                For i2 = 1 To Len(Cells(i1, i).Value)
+                    If Mid(Cells(i1, i), i2, 1) = "1" Then
+                        n = n + 1
+                    End If
+                Next i2
+                If n = 0 Then
+                    Label9.Caption = Str(Int(Label9.Caption) + 1)
+                    Cells(1, i) = "пустой"
+                    Exit For
+                End If
+            Next i1
+        End If
+    Next i
+End If
+            
+            
+            'на ориентацию
+If CheckBox2.Value = True Then
+    For i = 1 To x
+        If Cells(1, i).Value = "" Then
+            For i1 = 3 To Int(Cells(2, i).Value) + 2
+                For i2 = 1 To Len(Cells(i1, i).Value)
+                    If Mid(Cells(i1, i), i2, 1) <> Mid(Cells(i2 + 2, i), i1 - 2, 1) Then
+                        Label9.Caption = Str(Int(Label9.Caption) + 1)
+                        Cells(1, i) = "ориент"
+                        Exit For
+                    End If
+                Next i2
+                If Cells(1, i) <> "" Then
+                    Exit For
+                End If
+            Next i1
+        End If
+    Next i
+End If
+
+'сообщение о пустом множестве для обработки
+n = 0
+For i = 1 To x
+    If Cells(1, i).Value = "" Then
+        n = n + 1
+    End If
+Next i
+If n = 0 Then
+    MsgBox ("пригодных для обработки графов не обнаружено")
+End If
+
+Worksheets("результат").Cells.Clear
+Sheets("результат").Select
+Cells(1, 1).Value = "независимых рёбер"
+Cells(2, 1).Value = "предел независимых рёбер"
+    
+'поиск максимума
+i6 = 0
+For i5 = 1 To x
+    Worksheets("расчёты").Cells.Clear
+    'перемещение графа для обработки
+    Sheets("исходные данные").Select
+    
+    If Cells(1, i5).Value = "" Then
+        i6 = i6 + 1
+        For i1 = 2 To Cells(2, i5).Value + 2
+            Sheets("расчёты").Cells(i1, 1) = Cells(i1, i5)
+            Sheets("расчёты").Cells(i1, 4) = Cells(i1, i5)
+        Next i1
+        Sheets("расчёты").Select
+        
+        n1 = 1
+        r = 0
+        
+        For i4 = 1 To 100
+            'количество рёбер вершины
+            For i1 = 3 To Int(Cells(2, 1).Value) + 2
+                n = 0
+                For i2 = 1 To Len(Cells(i1, 1).Value)
+                    If Mid(Cells(i1, 1), i2, 1) = "1" Then
+                        n = n + 1
+                    End If
+                Next i2
+                Cells(i1, 2) = n
+            Next i1
+            
+            'уточнение ценности ребра у 2-х рёберной вершины
+            For i1 = 3 To Int(Cells(2, 1).Value) + 2
+                If n = 2 Then
+                    For i2 = 1 To Len(Cells(i1, 1).Value)
+                        If Mid(Cells(i1, 1), i2, 1) = "1" Then
+                            If Cells(i2 + 2, 2) = 3 Then
+                                Cells(i1, 2) = 2.5
+                                Exit For
+                            End If
+                        End If
+                    Next i2
+                    If Cells(i1, 2) = 2.5 Then
+                        Exit For
+                    End If
+                End If
+            Next i1
+                
+            'пересчёт свободных рёбер
+            n1 = 0
+            For i1 = 3 To Int(Cells(2, 1).Value) + 2
+               n1 = n1 + Cells(i1, 2)
+            Next i1
+            Cells(i1, 2) = n1
+            
+            If n1 > 0 Then
+                r = r + 1
+                rb = 4
+                'поиск наиболее перспективного ребра
+                For i1 = 3 To Int(Cells(2, 1).Value) + 2
+                    If Cells(i1, 2) < rb And Cells(i1, 2) <> 0 Then
+                        rb = Cells(i1, 2)
+                        rb1 = i1
+                    End If
+                Next i1
+                
+                'изъятия независимого ребра и смежных с ним
+                For i1 = 1 To Len(Cells(rb1, 1).Value)
+                    If Mid(Cells(rb1, 1).Value, i1, 1) = "1" Then
+                        c = ""
+                        c1 = CStr(rb1 - 2) + "_" + CStr(i1)
+                        'перебор исходной строки
+                        For i2 = 1 To Len(Cells(rb1, 1).Value)
+                            If i1 <> i2 Then
+                                c = c + Mid(Cells(rb1, 1), i2, 1)
+                            Else
+                                c = c + "0"
+                            End If
+                        Next i2
+                        Cells(rb1, 1) = c
+                        If Cells(2 + r + Int(Cells(2, 1).Value), 4) = "" Then
+                            Cells(2 + r + Int(Cells(2, 1).Value), 4) = c1
+                        End If
+                        c = ""
+                        'перебор зеркальной строки
+                        For i2 = 1 To Len(Cells(i1 + 2, 1).Value)
+                            If rb1 - 2 <> i2 Then
+                                c = c + Mid(Cells(i1 + 2, 1), i2, 1)
+                            Else
+                                c = c + "0"
+                            End If
+                        Next i2
+                        Cells(i1 + 2, 1) = c
+                        
+                        If rb > 0 Then
+                            rb = 0
+                            For i2 = 1 To Len(Cells(i1 + 2, 1).Value)
+                                If Mid(Cells(i1 + 2, 1).Value, i2, 1) = "1" Then
+                                    c = ""
+                                    'перебор исходной строки
+                                    For i3 = 1 To Len(Cells(i1 + 2, 1).Value)
+                                        If i2 <> i3 Then
+                                            c = c + Mid(Cells(i1 + 2, 1), i3, 1)
+                                        Else
+                                            c = c + "0"
+                                        End If
+                                    Next i3
+                                    Cells(i1 + 2, 1) = c
+                                    c = ""
+                                    'перебор зеркальной строки
+                                    For i3 = 1 To Len(Cells(i2 + 2, 1).Value)
+                                        If i1 <> i3 Then
+                                            c = c + Mid(Cells(i2 + 2, 1), i3, 1)
+                                        Else
+                                            c = c + "0"
+                                        End If
+                                    Next i3
+                                    Cells(i2 + 2, 1) = c
+                                End If
+                            Next i2
+                        End If
+                    End If
+                Next i1
+            Else
+                Exit For
+            End If
+        Next i4
+        
+        Cells(1, 4) = r
+        Cells(2, 4) = CInt(Cells(2, 1).Value / 2)
+        
+        'перемещение в результат
+        If Sheets("результат").Cells(1, 2).Value = "" Then
+            For i1 = 1 To Cells(2, 1) + 2 + r
+                Sheets("результат").Cells(i1, 2).Value = Cells(i1, 4).Value
+            Next i1
+        Else
+            For i1 = 2 To 100
+                If r > Sheets("результат").Cells(1, i1).Value And i1 = 2 Then
+                    Sheets("результат").Select
+                    Columns(2).Select
+                    Selection.Insert Shift:=xlToRight, CopyOrigin:=xlFormatFromLeftOrAbove
+                    Sheets("расчёты").Select
+                    For i2 = 1 To Cells(2, 1) + 2 + r
+                        Sheets("результат").Cells(i2, 2).Value = Cells(i2, 4).Value
+                    Next i2
+                End If
+                If r <= Sheets("результат").Cells(1, i1).Value And r > Sheets("результат").Cells(1, i1 + 1).Value Then
+                    Sheets("результат").Select
+                    Columns(i1).Select
+                    Selection.Insert Shift:=xlToRight, CopyOrigin:=xlFormatFromLeftOrAbove
+                    Sheets("расчёты").Select
+                    For i2 = 1 To Cells(2, 1) + 2 + r
+                        Sheets("результат").Cells(i2, i1 + 1).Value = Cells(i2, 4).Value
+                    Next i2
+                
+                End If
+                Exit For
+            Next i1
+        End If
+    End If
+Next i5
+
+Sheets("результат").Select
+
+'вывод краткой формы отчёта
+If CheckBox3.Value = True Then
+    
+    Label3.Caption = "всего графов " + Label3.Caption
+    Label5.Caption = "превышают предельный размер " + Label5.Caption
+    Label6.Caption = "не соответствуют условию (n,n+2) " + Label6.Caption
+    Label7.Caption = "не субкубичны " + Label7.Caption
+    
+    Label9.Caption = "отсеяны по доп.параметрам " + Label9.Caption
+    Label8.Caption = "обработано пригодных графов " + CStr(i6)
+    
+    n = 0
+    For i = 2 To 100
+        If Cells(1, i).Value = "" Then
+            i1 = i - 1
+            Exit For
+        End If
+        If Cells(1, i).Value = Cells(2, i).Value Then
+            n = n + 1
+        End If
+    Next i
+    
+    Label10.Caption = Label10.Caption + " " + CStr(n)
+    Label11.Caption = Label11.Caption + " " + CStr(Cells(1, 2).Value)
+    If i < 100 Then
+        Label12.Caption = Label12.Caption + " " + CStr(Cells(1, i1).Value)
+    Else
+        Label12.Caption = Label12.Caption + " " + CStr(Cells(1, 100).Value)
+    End If
+    Frame4.Visible = True
+End If
+
+End Sub
